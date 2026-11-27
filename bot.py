@@ -35,7 +35,7 @@ CRISIS_WORDS = ("суицид", "самоубийств", "поконч", "не 
                 "не хочется жить", "умереть")
 
 PORT = int(os.environ.get("PORT", 10000))  # Render сам подставит свой PORT
-
+user_states = {}
 
 def send(user_id, text):
     vk.messages.send(user_id=user_id, message=text, random_id=get_random_id())
@@ -76,6 +76,12 @@ def bot_loop():
                     continue
                 user_id = event.obj.message["from_id"]
                 text = (event.obj.message["text"] or "").lower().strip()
+                if user_states.get(user_id) == "техника":
+                    user_states.pop(user_id, None)
+                    send(user_id, "Спасибо, что назвал(а). Ты молодец, что вернулся(ась) "
+                                  "в «здесь и сейчас».\n\nЕсли хочешь ещё что-то — вот меню:\n\n" + MENU)
+                    continue
+
 
                 if any(w in text for w in CRISIS_WORDS):
                     send(user_id, CRISIS)
@@ -85,6 +91,7 @@ def bot_loop():
                     send(user_id, "Давай замедлимся. 4 секунды вдох — задержка на 4 — "
                                   "выдох на 6.\n\nНачнём? (напиши «да», если готов)")
                 elif text == "земля":
+                      user_states[user_id] = "техника"
                     send(user_id, "Назови про себя:\n5 предметов, которые видишь\n"
                                   "4 звука, которые слышишь\n3 ощущения в теле\n"
                                   "2 запаха\n1 вещь, за которую ты благодарен себе сегодня.")
