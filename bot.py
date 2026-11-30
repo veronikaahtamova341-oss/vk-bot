@@ -61,7 +61,6 @@ def send(user_id, message):
         logging.error(f"Ошибка отправки сообщения: {e}")
 
 # --- ОСНОВНОЙ ЦИКЛ ---
-logging.basicConfig(level=logging.INFO)
 logging.info("Бот запущен...")
 
 while True:
@@ -95,14 +94,43 @@ while True:
                         "Если хочешь, можем немного прийти в себя:\n\n" + MENU
                     ))
                     continue
+                if text == "меню":
+                    send(user_id, MENU)
+                    continue
+ # Ответы на тест — числа от 1 до 5        <-- НОВОЕ НАЧАЛО
+                try:
+                    score = float(text.replace(',', '.'))
+                    if 1 <= score <= 5:
+                        state = user_states.get(user_id)
+                        if not (isinstance(state, dict) and state.get("mode") == "burnout_test"):
+                            user_states[user_id] = {"mode": "burnout_test", "answers": []}
 
+                        user_states[user_id]["answers"].append(score)
+                        count = len(user_states[user_id]["answers"])
+
+                        if count < 3:
+                            send(user_id, f"Принял: {score}. Осталось ответов: {3 - count}. Пиши следующее число или «меню».")
+                        else:
+                            total = sum(user_states[user_id]["answers"])
+                            user_states.pop(user_id, None)
+                            if total >= 12:
+                                send(user_id, f"Сумма: {total}. Сигнал отнестись к себе внимательнее — это не диагноз, а повод для отдыха и разговора со специалистом. Напиши «меню».")
+                            else:
+                                send(user_id, f"Сумма: {total}. Нагрузка пока в норме, но отдых важен. Напиши «меню», если хочешь технику.")
+                        continue
+                except ValueError:
+                    pass
+                # <-- НОВОЕ КОНЕЦ
+
+                # Команды
+                if text in ("начать", "привет", "здравствуй", "здравствуйте", "хай") or text == "":
                 # Команды
                 if text in ("начать", "привет", "здравствуй", "здравствуйте", "хай") or text == "":
                     send(user_id, (
                         "Привет! Я — тихий уголок, где можно передохнуть.\n\n"
                         f"{MENU}"
                     ))
-
+                    continue
                 
                 elif text == "дыхание":
                     send(user_id, (
