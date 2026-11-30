@@ -1,4 +1,6 @@
 import os
+import time
+logging.basicConfig(level=logging.INFO)
 import logging
 from vk_api import VkApi
 from vk_api.longpoll import VkLongPoll, VkEventType
@@ -48,7 +50,8 @@ def send(user_id, message):
         vk.messages.send(
             user_id=user_id,
             message=message,
-            random_id=0
+         random_id=int(time.time() * 1000)
+
         )
     except Exception as e:
         logging.error(f"Ошибка отправки сообщения: {e}")
@@ -62,7 +65,8 @@ while True:
         for event in longpoll.listen():
             if event.type == VkEventType.MESSAGE_NEW and event.to_me:
                 user_id = event.user_id
-                text = (event.obj.message["text"] or "").lower().strip()
+                text = (event.text or "").lower().strip()
+
                 
                 # Если пользователь в состоянии "техника" (земля)
                 if user_states.get(user_id) == "техника":
