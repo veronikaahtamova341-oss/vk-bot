@@ -1,7 +1,7 @@
 import os
 import time
-logging.basicConfig(level=logging.INFO)
 import logging
+logging.basicConfig(level=logging.INFO)
 from vk_api import VkApi
 from vk_api.longpoll import VkLongPoll, VkEventType
 import threading
