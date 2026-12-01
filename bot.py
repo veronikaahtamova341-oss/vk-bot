@@ -1,6 +1,7 @@
 import os
 import time
 import logging
+import re
 logging.basicConfig(level=logging.INFO)
 from vk_api import VkApi
 from vk_api.longpoll import VkLongPoll, VkEventType
@@ -79,6 +80,21 @@ while True:
                         "в «здесь и сейчас».\n\nЕсли хочешь ещё что-то — вот меню:\n\n" + MENU
                     ))
                     continue
+                # Ждём «да» после «дыхание»
+                if user_states.get(user_id) == "breathing":
+                    if text in ("да", "готов", "давай", "ок"):
+                        user_states.pop(user_id, None)
+                        send(user_id, "Отлично. Вдох на 4 секунды... задержка на 4... выдох на 6...\n\nПовтори цикл 3 раза. Потом напиши «меню».")
+                    else:
+                        send(user_id, "Напиши «да», если готов начать, или «меню», если передумал.")
+                    continue
+
+                # Ждём слово после числа в дневнике
+                if isinstance(user_states.get(user_id), dict) and user_states[user_id].get("mode") == "diary_step2":
+                    energy = user_states[user_id]["energy"]
+                    user_states.pop(user_id, None)
+                    send(user_id, f"Энергия: {energy}, нагрузка: «{text}». Спасибо, что зафиксировал(а).\n\nНапиши «меню», если хочешь технику.")
+                    continue
 
                 # Проверка на кризисные слова
                 if any(w in text for w in CRISIS_WORDS):
@@ -100,7 +116,12 @@ while True:
  # Ответы на тест — числа от 1 до 5        <-- НОВОЕ НАЧАЛО
                 try:
                     score = float(text.replace(',', '.'))
-                    if 1 <= score <= 5:
+                        if 1 <= score <= 10:
+                        if user_states.get(user_id) == "diary":
+                            user_states[user_id] = {"mode": "diary_step2", "energy": int(score)}
+                            send(user_id, f"Энергия: {int(score)}. А теперь одним словом — что вымотало больше всего?")
+                            continue
+
                         state = user_states.get(user_id)
                         if not (isinstance(state, dict) and state.get("mode") == "burnout_test"):
                             user_states[user_id] = {"mode": "burnout_test", "answers": []}
@@ -131,6 +152,7 @@ while True:
                     continue
                 
                 elif text == "дыхание":
+                   user_states[user_id] = "breathing"
                     send(user_id, (
                         "Давай замедлимся. 4 секунды вдох — задержка на 4 — "
                         "выдох на 6.\n\nНачнём? (напиши «да», если готов)"
@@ -158,6 +180,7 @@ while True:
                     ))
                 
                 elif text == "дневник":
+               user_states[user_id] = "diary"
                     send(user_id, (
                         "Как энергия сейчас — от 1 до 10? И одним словом: "
                         "что вымотало больше всего?"
